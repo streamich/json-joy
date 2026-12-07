@@ -69,11 +69,22 @@ export class SshDecoder<R extends IReader & IReaderResettable = IReader & IReade
   }
 
   /**
+   * Reads the uint32 length prefix of an SSH string and checks that the
+   * buffer holds at least that many bytes, so that a bogus prefix cannot
+   * size an allocation or a loop.
+   */
+  protected readLength(): number {
+    const length = this.readUint32();
+    if (length > this.reader.size()) throw new RangeError('OUT_OF_BOUNDS');
+    return length;
+  }
+
+  /**
    * Reads an SSH string as binary data (Uint8Array).
    * Format: uint32 length + data bytes (no padding).
    */
   public readBinStr(): Uint8Array {
-    const length = this.readUint32();
+    const length = this.readLength();
     const reader = this.reader;
     const data = new Uint8Array(length);
 
@@ -89,7 +100,7 @@ export class SshDecoder<R extends IReader & IReaderResettable = IReader & IReade
    * Format: uint32 length + UTF-8 bytes (no padding).
    */
   public readStr(): string {
-    const length = this.readUint32();
+    const length = this.readLength();
     const reader = this.reader;
 
     // Read UTF-8 bytes
@@ -107,7 +118,7 @@ export class SshDecoder<R extends IReader & IReaderResettable = IReader & IReade
    * Format: uint32 length + ASCII bytes (no padding).
    */
   public readAsciiStr(): string {
-    const length = this.readUint32();
+    const length = this.readLength();
     const reader = this.reader;
     let str = '';
 
@@ -123,7 +134,7 @@ export class SshDecoder<R extends IReader & IReaderResettable = IReader & IReade
    * Format: uint32 length + data bytes in two's complement format, MSB first.
    */
   public readMpint(): JsonPackMpint {
-    const length = this.readUint32();
+    const length = this.readLength();
     const reader = this.reader;
     const data = new Uint8Array(length);
 

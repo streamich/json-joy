@@ -262,4 +262,25 @@ describe('SshDecoder', () => {
       expect(decoder.readNameList()).toEqual(['one', 'two', 'three']);
     });
   });
+
+  describe('length prefix larger than the input', () => {
+    const methods = ['readBinStr', 'readStr', 'readAsciiStr', 'readMpint'] as const;
+
+    for (const method of methods) {
+      test(`${method} throws before allocating for 0xffffffff`, () => {
+        reader.reset(new Uint8Array([0xff, 0xff, 0xff, 0xff]));
+        expect(() => decoder[method]()).toThrow(RangeError);
+      });
+
+      test(`${method} throws when the prefix is one byte over`, () => {
+        reader.reset(new Uint8Array([0, 0, 0, 3, 1, 2]));
+        expect(() => decoder[method]()).toThrow(RangeError);
+      });
+    }
+
+    test('readNameList throws for an oversized prefix', () => {
+      reader.reset(new Uint8Array([0xff, 0xff, 0xff, 0xff]));
+      expect(() => decoder.readNameList()).toThrow(RangeError);
+    });
+  });
 });
